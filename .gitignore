@@ -1,0 +1,67 @@
+# Variables d'environnement
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Certificats SSL
+ssl/*.pem
+ssl/*.key
+ssl/*.crt
+ssl/*.csr
+!ssl/.gitkeep
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# Sauvegardes
+backups/
+*.tar.gz
+*.zip
+
+# IPs bloquées
+ips_bloquees.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+*.egg-info/
+dist/
+build/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Modèles ML (optionnel - décommenter si vous ne voulez pas commiter les modèles)
+# models/*.h5
+# models/*.pkl
+# models/*.keras
+
+# Fichiers temporaires
+*.tmp
+*.temp
+*.bak
+*.backup
+

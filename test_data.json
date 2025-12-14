@@ -1,0 +1,12 @@
+{
+  "Protocol": 17,
+  "Fwd_Packet_Length_Max": 0.0,
+  "Fwd_Packet_Length_Min": 0.0,
+  "Fwd_Packet_Length_Mean": 0.0,
+  "Flow_Packets_s": 2000000.0,
+  "Fwd_Packets_s": 2000000.0,
+  "Min_Packet_Length": 0.0,
+  "Packet_Length_Mean": 0.0,
+  "Average_Packet_Size": 2208.0,
+  "Avg_Fwd_Segment_Size": 0.0
+}

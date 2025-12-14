@@ -1,0 +1,42 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'ddos-detection'
+    environment: 'production'
+
+# Règles d'alertes
+rule_files:
+  - '/etc/prometheus/prometheus-alerts.yml'
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['prometheus:9090']
+
+  # Service de développement
+  - job_name: 'api_cnn_ddos_dev'
+    scrape_interval: 10s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 'api_cnn_ddos:8088'
+
+  # Service de production (utilisé avec --profile prod)
+  - job_name: 'api_cnn_ddos_prod'
+    scrape_interval: 10s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 'api_cnn_ddos_prod:8088'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [__address__]
+        target_label: __param_target
+      - target_label: __address__
+        replacement: api_cnn_ddos_prod:8088
+
+
+
+

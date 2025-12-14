@@ -1,0 +1,130 @@
+groups:
+  - name: ddos_detection_alerts
+    interval: 30s
+    rules:
+      # Alerte : Taux d'attaques élevé
+      - alert: HighAttackRate
+        expr: rate(ddos_attacks_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: critical
+          component: detection
+        annotations:
+          summary: "Taux d'attaques DDoS élevé détecté"
+          description: "Le système détecte {{ $value }} attaques/seconde sur les 5 dernières minutes. Une attaque DDoS volumétrique est probablement en cours."
+          runbook_url: "https://wiki.example.com/runbooks/high-attack-rate"
+
+      # Alerte : API indisponible
+      - alert: APIUnavailable
+        expr: up{job=~"api_cnn_ddos.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "L'API de détection DDoS est indisponible"
+          description: "Le service API {{ $labels.job }} n'est plus accessible depuis {{ $for }}."
+          runbook_url: "https://wiki.example.com/runbooks/api-unavailable"
+
+      # Alerte : Latence élevée
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(ddos_prediction_probability_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+          component: performance
+        annotations:
+          summary: "Latence élevée détectée sur l'API"
+          description: "Le percentile 95 de la latence est de {{ $value }}s, ce qui dépasse le seuil acceptable."
+
+      # Alerte : Nombre d'IPs bloquées anormalement élevé
+      - alert: HighBlockedIPs
+        expr: sum(ddos_blocks_by_ip_total) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          component: blocking
+        annotations:
+          summary: "Nombre élevé d'IPs bloquées"
+          description: "{{ $value }} IPs ont été bloquées. Cela peut indiquer une attaque distribuée ou un problème de configuration."
+
+      # Alerte : Rate limiting déclenché fréquemment
+      - alert: FrequentRateLimiting
+        expr: rate(ddos_blocks_total{reason="rate_limit"}[5m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+          component: rate-limiting
+        annotations:
+          summary: "Rate limiting déclenché fréquemment"
+          description: "Le rate limiting bloque {{ $value }} IPs/seconde. Une attaque volumétrique est probablement en cours."
+
+      # Alerte : Modèle CNN ne détecte pas d'attaques (anomalie)
+      - alert: NoAttacksDetected
+        expr: rate(ddos_attacks_total[1h]) == 0 and rate(ddos_requests_total[1h]) > 100
+        for: 1h
+        labels:
+          severity: info
+          component: detection
+        annotations:
+          summary: "Aucune attaque détectée malgré le trafic"
+          description: "Le système a traité {{ $value }} requêtes/heure sans détecter d'attaque. Vérifier que le modèle fonctionne correctement."
+
+      # Alerte : Prometheus ne scrape plus les métriques
+      - alert: PrometheusScrapeFailure
+        expr: up{job="api_cnn_ddos.*"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          component: monitoring
+        annotations:
+          summary: "Prometheus ne peut plus scraper les métriques de l'API"
+          description: "Le job {{ $labels.job }} n'est plus accessible depuis {{ $for }}."
+
+      # Alerte : Mémoire élevée
+      - alert: HighMemoryUsage
+        expr: container_memory_usage_bytes{name="api_cnn_ddos_prod"} / container_spec_memory_limit_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          component: resources
+        annotations:
+          summary: "Utilisation mémoire élevée sur l'API"
+          description: "L'API utilise {{ $value | humanizePercentage }} de sa mémoire allouée."
+
+      # Alerte : CPU élevé
+      - alert: HighCPUUsage
+        expr: rate(container_cpu_usage_seconds_total{name="api_cnn_ddos_prod"}[5m]) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+          component: resources
+        annotations:
+          summary: "Utilisation CPU élevée sur l'API"
+          description: "L'API utilise {{ $value | humanizePercentage }} de CPU."
+
+  - name: infrastructure_alerts
+    interval: 30s
+    rules:
+      # Alerte : Disque plein
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.1
+        for: 5m
+        labels:
+          severity: critical
+          component: infrastructure
+        annotations:
+          summary: "Espace disque faible"
+          description: "Il reste moins de 10% d'espace disque disponible."
+
+      # Alerte : Container redémarré fréquemment
+      - alert: ContainerRestartLoop
+        expr: rate(container_start_time_seconds{name="api_cnn_ddos_prod"}[15m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: stability
+        annotations:
+          summary: "Le conteneur redémarre fréquemment"
+          description: "Le conteneur {{ $labels.name }} redémarre trop souvent, indiquant un problème de stabilité."
+

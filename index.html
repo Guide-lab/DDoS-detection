@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Interface de détection DDoS</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: url('image.jpg')no-repeat center center fixed;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      width: 90%;
+      max-width: 600px;
+      margin: 20px;
+      text-align: center;
+    }
+    h1 {
+      color: #333;
+    }
+    form {
+      background-color: #f4f5f5;
+      padding: 20px;
+      border-radius: 5px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      text-align: left;
+      margin-bottom: 20px;
+    }
+    form label {
+      display: block;
+      margin: 10px 0 5px;
+    }
+    form input {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+    }
+    form button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      border: none;
+      background-color: #0496f0;
+      color: #a6eff4;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 16px;
+      width: 100%;
+    }
+    form button:hover {
+      background-color: #218838;
+    }
+    #result {
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 5px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      text-align: left;
+    }
+    pre {
+      background-color: #eee;
+      padding: 10px;
+      border-radius: 3px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Interface de détection DDoS</h1>
+    <form id="ddosForm">
+      <label for="Source_IP">Source IP :</label>
+      <input type="text" id="Source_IP" name="Source_IP" required value="192.168.137.250">
+
+      <label for="Protocol">Protocol (ex: 6.0 pour TCP) :</label>
+      <input type="number" step="any" id="Protocol" name="Protocol" required value="6.0">
+
+      <label for="Fwd_Packet_Length_Max">Fwd Packet Length Max :</label>
+      <input type="number" step="any" id="Fwd_Packet_Length_Max" name="Fwd_Packet_Length_Max" required value="1500">
+
+      <label for="Fwd_Packet_Length_Min">Fwd Packet Length Min :</label>
+      <input type="number" step="any" id="Fwd_Packet_Length_Min" name="Fwd_Packet_Length_Min" required value="40">
+
+      <label for="Fwd_Packet_Length_Mean">Fwd Packet Length Mean :</label>
+      <input type="number" step="any" id="Fwd_Packet_Length_Mean" name="Fwd_Packet_Length_Mean" required value="1000">
+
+      <label for="Flow_Packets_s">Flow Packets/s :</label>
+      <input type="number" step="any" id="Flow_Packets_s" name="Flow_Packets_s" required value="500">
+
+      <label for="Fwd_Packets_s">Fwd Packets/s :</label>
+      <input type="number" step="any" id="Fwd_Packets_s" name="Fwd_Packets_s" required value="500">
+
+      <label for="Min_Packet_Length">Min Packet Length :</label>
+      <input type="number" step="any" id="Min_Packet_Length" name="Min_Packet_Length" required value="40">
+
+      <label for="Packet_Length_Mean">Packet Length Mean :</label>
+      <input type="number" step="any" id="Packet_Length_Mean" name="Packet_Length_Mean" required value="1000">
+
+      <label for="Average_Packet_Size">Average Packet Size :</label>
+      <input type="number" step="any" id="Average_Packet_Size" name="Average_Packet_Size" required value="1000">
+
+      <label for="Avg_Fwd_Segment_Size">Avg Fwd Segment Size :</label>
+      <input type="number" step="any" id="Avg_Fwd_Segment_Size" name="Avg_Fwd_Segment_Size" required value="1000">
+
+      <button type="submit">Envoyer</button>
+    </form>
+
+    <div id="result">
+      <h2>Résultat de la prédiction :</h2>
+      <pre id="resultText"></pre>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('ddosForm');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(form);
+      const data = {};
+      formData.forEach((value, key) => {
+        // Pour Source_IP, on garde la chaîne de caractères ; sinon, on convertit en nombre
+        data[key] = key === 'Source_IP' ? value : parseFloat(value);
+      });
+
+      try {
+        const response = await fetch('http://127.0.0.1:8800/analyze_traffic', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+        const result = await response.json();
+        // Affiche uniquement le résultat de la prédiction (sans répéter les données d'entrée)
+        const output = {
+          prediction: result.resultats.prediction,
+          probabilite_positive: result.resultats.probabilite_positive,
+          message: result.resultats.message || ''
+        };
+        document.getElementById('resultText').textContent = JSON.stringify(output, null, 2);
+      } catch (error) {
+        document.getElementById('resultText').textContent = 'Erreur: ' + error;
+      }
+    });
+  </script>
+</body>
+</html>

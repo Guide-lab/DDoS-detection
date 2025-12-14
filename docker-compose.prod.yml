@@ -1,0 +1,105 @@
+version: '3.8'
+
+# Configuration Docker Compose pour production
+# Utilisez: docker compose -f docker-compose.prod.yml --profile prod up -d
+
+services:
+  api_cnn_ddos_prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api_cnn_ddos_prod
+    restart: unless-stopped
+    expose:
+      - "8088"
+    cap_add:
+      - NET_ADMIN
+    env_file:
+      - .env.production
+    environment:
+      - CNN_MODEL_PATH=${CNN_MODEL_PATH:-models/mon_modele_cnn_leaky_relu_corrige111.h5}
+      - SCALER_PATH=${SCALER_PATH:-models/Scalers1.pkl}
+    command: ["gunicorn", "--bind", "0.0.0.0:8088", "APIFlask:app", "--workers", "2", "--threads", "4", "--timeout", "120"]
+    profiles: ["prod"]
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 8G
+        reservations:
+          cpus: '2'
+          memory: 4G
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:8088/',timeout=5); sys.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - ./ips_bloquees.json:/app/ips_bloquees.json
+      - ./logs:/app/logs
+      - ./models:/app/models:ro
+
+  reverse-proxy:
+    image: nginx:1.25-alpine
+    container_name: nginx_front
+    profiles: ["prod"]
+    depends_on:
+      - api_cnn_ddos_prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx-ssl.conf:/etc/nginx/nginx-ssl.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: prometheus
+    profiles: ["prod"]
+    depends_on:
+      - api_cnn_ddos_prod
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus-alerts.yml:/etc/prometheus/prometheus-alerts.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: grafana
+    profiles: ["prod"]
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-admin}
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana-provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana-provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana-dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+volumes:
+  grafana-data:
+  prometheus-data:
+

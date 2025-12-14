@@ -1,0 +1,151 @@
+{
+  "title": "DDoS Detection - Network & Security",
+  "style": "dark",
+  "schemaVersion": 39,
+  "version": 3,
+  "timezone": "browser",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Total Requests",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "sum(ddos_requests_total)", "legendFormat": "requests" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Attacks Detected",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "sum(ddos_attacks_total)", "legendFormat": "attacks" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "IP Bloquées",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "sum(ddos_blocks_by_ip_total)", "legendFormat": "blocks" }
+      ]
+    },
+    {
+      "type": "bargauge",
+      "title": "Blocks by Reason",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 4 },
+      "targets": [
+        { "expr": "sum by (reason) (ddos_blocks_total)", "legendFormat": "{{reason}}" }
+      ]
+    },
+    {
+      "type": "graph",
+      "title": "Requests by Endpoint & Issue (rate)",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "lines": true,
+      "targets": [
+        { "expr": "sum by (endpoint,issue) (rate(ddos_requests_total[5m]))", "legendFormat": "{{endpoint}} {{issue}}" }
+      ]
+    },
+    {
+      "type": "bargauge",
+      "title": "Prediction Probability Histogram",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "min": 0,
+        "max": 100,
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 10, "color": "yellow" },
+              { "value": 50, "color": "orange" },
+              { "value": 80, "color": "red" }
+            ]
+          },
+          "unit": "short"
+        }
+      },
+      "targets": [
+        { 
+          "expr": "sum(rate(ddos_prediction_probability_bucket{le=\"0.1\"}[5m])) * 100", 
+          "legendFormat": "0.0-0.1" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.2\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.1\"}[5m]))) * 100", 
+          "legendFormat": "0.1-0.2" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.3\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.2\"}[5m]))) * 100", 
+          "legendFormat": "0.2-0.3" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.4\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.3\"}[5m]))) * 100", 
+          "legendFormat": "0.3-0.4" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.5\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.4\"}[5m]))) * 100", 
+          "legendFormat": "0.4-0.5" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.6\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.5\"}[5m]))) * 100", 
+          "legendFormat": "0.5-0.6" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.7\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.6\"}[5m]))) * 100", 
+          "legendFormat": "0.6-0.7" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.8\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.7\"}[5m]))) * 100", 
+          "legendFormat": "0.7-0.8" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"0.9\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.8\"}[5m]))) * 100", 
+          "legendFormat": "0.8-0.9" 
+        },
+        { 
+          "expr": "(sum(rate(ddos_prediction_probability_bucket{le=\"1.0\"}[5m])) - sum(rate(ddos_prediction_probability_bucket{le=\"0.9\"}[5m]))) * 100", 
+          "legendFormat": "0.9-1.0" 
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Top IPs - Attaques détectées",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "topk(20, ddos_attacks_by_ip_total)", "legendFormat": "{{ip}}" }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Top IPs - Blocages",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "topk(20, ddos_blocks_by_ip_total)", "legendFormat": "{{ip}}" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Flux de trafic par IP (animation)",
+      "gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 },
+      "options": { "fillOpacity": 80, "gradientMode": "opacity", "legend": { "showLegend": true } },
+      "targets": [
+        { "expr": "topk(10, sum by (ip)(rate(ddos_requests_by_ip_total[1m])))", "legendFormat": "{{ip}}" }
+      ]
+    }
+  ],
+  "templating": { "list": [] }
+}
+
+
+
+
+

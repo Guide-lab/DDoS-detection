@@ -1,0 +1,14 @@
+import joblib
+
+fichier = "pipeline_corrige.pkl"
+
+try:
+    pipeline = joblib.load(fichier, mmap_mode='r')
+    version = getattr(pipeline, "__sklearn_version__", None)
+
+    if version:
+        print(f"Version scikit-learn utilisée : {version}")
+    else:
+        print("Impossible de détecter la version directement dans l'objet.")
+except Exception as e:
+    print(f"Erreur lors de la lecture : {e}")
